@@ -1,7 +1,10 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { Search, Loader2, Clock, Download, Scissors, Video as VideoIcon } from 'lucide-react';
+import { useState, useRef, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { Search, Loader2, Clock, Download, Scissors, Trash2, Video as VideoIcon } from 'lucide-react';
+import DeleteVideoDialog from '@/components/DeleteVideoDialog';
+import EventBadges, { type VideoEventInfo } from '@/components/EventBadges';
 
 interface SearchResult {
   score: number;
@@ -23,9 +26,11 @@ interface SingleVideoSearchProps {
   videoId: string;
   filename: string;
   storagePath: string;
+  /** Event details for videos imported from a camera events CSV. */
+  event?: VideoEventInfo;
 }
 
-export default function SingleVideoSearch({ videoId, filename, storagePath }: SingleVideoSearchProps) {
+export default function SingleVideoSearch({ videoId, filename, storagePath, event }: SingleVideoSearchProps) {
   const mainVideoRef = useRef<HTMLVideoElement>(null);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -38,6 +43,14 @@ export default function SingleVideoSearch({ videoId, filename, storagePath }: Si
   const [activeClipInfo, setActiveClipInfo] = useState<{ start: number; end: number; isCut: boolean } | null>(null);
   const [cuttingClipIdx, setCuttingClipIdx] = useState<number | null>(null);
   const [isLooping, setIsLooping] = useState(true);
+
+  const router = useRouter();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const closeDeleteDialog = useCallback(() => setShowDeleteDialog(false), []);
+  const handleVideoDeleted = () => {
+    // This page no longer exists: go back to the dashboard.
+    router.replace('/');
+  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,27 +137,59 @@ export default function SingleVideoSearch({ videoId, filename, storagePath }: Si
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 600, marginBottom: '0.25rem', wordBreak: 'break-all' }}>{filename}</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>AI-Powered Incident Detection & Clip Extraction</p>
+          {event && (
+            <div style={{ marginTop: '0.6rem' }}>
+              <EventBadges event={event} />
+            </div>
+          )}
         </div>
-        {activeClipInfo?.isCut && (
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          {activeClipInfo?.isCut && (
+            <button
+              onClick={handleSwitchToFullVideo}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '0.5rem 1rem',
+                background: 'var(--panel-bg)',
+                border: '1px solid var(--panel-border)',
+                borderRadius: '8px',
+                color: 'var(--text-primary)',
+                cursor: 'pointer',
+                fontSize: '0.875rem',
+              }}
+            >
+              <VideoIcon size={16} /> Show Full Video
+            </button>
+          )}
           <button
-            onClick={handleSwitchToFullVideo}
+            id="delete-video-btn"
+            onClick={() => setShowDeleteDialog(true)}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
               padding: '0.5rem 1rem',
-              background: 'var(--panel-bg)',
-              border: '1px solid var(--panel-border)',
+              background: 'transparent',
+              border: '1px solid var(--danger)',
               borderRadius: '8px',
-              color: 'var(--text-primary)',
+              color: 'var(--danger)',
               cursor: 'pointer',
               fontSize: '0.875rem',
+              fontWeight: 500,
             }}
           >
-            <VideoIcon size={16} /> Show Full Video
+            <Trash2 size={16} /> Delete Video
           </button>
-        )}
+        </div>
       </header>
+
+      <DeleteVideoDialog
+        video={showDeleteDialog ? { id: videoId, filename } : null}
+        onClose={closeDeleteDialog}
+        onDeleted={handleVideoDeleted}
+      />
 
       {/* Active Mode Indicator */}
       {activeClipInfo?.isCut && (

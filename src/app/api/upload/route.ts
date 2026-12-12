@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
       cloudinary_public_id: cloudinaryResult.public_id,
       file_size_bytes: cloudinaryResult.bytes || file.size,
       duration_seconds: cloudinaryResult.duration || 0,
+      source: 'upload',
       status: 'processing'
     });
 

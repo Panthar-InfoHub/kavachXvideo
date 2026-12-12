@@ -30,10 +30,18 @@ export default async function VideoPage({ params }: VideoPageProps) {
 
   return (
     <div style={{ padding: '2rem' }}>
-      <SingleVideoSearch 
-        videoId={video._id.toString()} 
-        filename={video.filename} 
-        storagePath={video.storage_path} 
+      <SingleVideoSearch
+        videoId={video._id.toString()}
+        filename={video.filename}
+        storagePath={video.storage_path}
+        event={video.event ? {
+          event_id: video.event.event_id,
+          detected_at: video.event.detected_at ? new Date(video.event.detected_at).toISOString() : undefined,
+          status: video.event.status,
+          label: video.event.label,
+          confidence: video.event.confidence,
+          device: video.event.device,
+        } : undefined}
       />
     </div>
   );

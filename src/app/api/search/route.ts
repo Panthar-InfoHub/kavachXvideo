@@ -30,7 +30,9 @@ export async function POST(request: NextRequest) {
     let filterStr: string | undefined;
     if (videoId) {
       const video = await Video.findById(videoId).lean();
-      if (video?.twelvelabs_video_id) {
+      // The worker saves twelvelabs_video_id before indexing finishes, so the
+      // status is what says whether the video is searchable yet.
+      if (video?.status === 'indexed' && video.twelvelabs_video_id) {
         filterStr = JSON.stringify({ id: [video.twelvelabs_video_id] });
         console.log(`[Search] Filtering to TL video: ${video.twelvelabs_video_id}`);
       } else {
@@ -64,7 +66,7 @@ export async function POST(request: NextRequest) {
     const tlVideoIds = [...new Set(searchResults.data.map(clip => clip.videoId))];
 
     // Fetch Metadata from MongoDB based on Twelve Labs Video IDs
-    const videos = await Video.find({ twelvelabs_video_id: { $in: tlVideoIds } }).lean();
+    const videos = await Video.find({ twelvelabs_video_id: { $in: tlVideoIds }, status: 'indexed' }).lean();
 
     // Format Results
     const formattedResults = searchResults.data.map(clip => {

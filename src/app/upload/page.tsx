@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { UploadCloud, CheckCircle, AlertCircle, Loader2, Play } from 'lucide-react';
+import { UploadCloud, CheckCircle, AlertCircle, Loader2, Play, FileSpreadsheet, Video } from 'lucide-react';
 import Link from 'next/link';
+import CsvImport from '@/components/CsvImport';
 
 export default function UploadPage() {
+  const [tab, setTab] = useState<'single' | 'csv'>('single');
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'success' | 'error' | 'processing'>('idle');
@@ -109,12 +111,24 @@ export default function UploadPage() {
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <header style={{ marginBottom: '3rem' }}>
+      <header style={{ marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 600, marginBottom: '0.5rem' }}>Upload CCTV Footage</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>Upload a video file to begin AI processing and indexing.</p>
+        <p style={{ color: 'var(--text-secondary)' }}>
+          Upload a video file, or import many camera event clips at once from a CSV export.
+        </p>
       </header>
 
-      <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
+      <div role="tablist" aria-label="Upload method" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--panel-border)' }}>
+        <TabButton active={tab === 'single'} onClick={() => setTab('single')} icon={<Video size={16} />} label="Single video" />
+        <TabButton active={tab === 'csv'} onClick={() => setTab('csv')} icon={<FileSpreadsheet size={16} />} label="Import CSV" />
+      </div>
+
+      {/* Both panels stay mounted so switching tabs never loses an upload in progress. */}
+      <div style={{ display: tab === 'csv' ? 'block' : 'none' }}>
+        <CsvImport />
+      </div>
+
+      <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center', display: tab === 'single' ? 'block' : 'none' }}>
         <input 
           type="file" 
           accept="video/*" 
@@ -242,5 +256,30 @@ export default function UploadPage() {
         }
       `}} />
     </div>
+  );
+}
+
+function TabButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '0.5rem',
+        padding: '0.75rem 1rem',
+        marginBottom: '-1px',
+        borderBottom: `2px solid ${active ? 'var(--accent-color)' : 'transparent'}`,
+        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+        fontWeight: active ? 600 : 500,
+        fontSize: '0.95rem',
+      }}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
